@@ -131,7 +131,10 @@ pipelines:
                 if [ -z "$SG_ID" ]; then
                   SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=dns-name,Values=$EC2_HOST" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text || true)"
                   if [ -z "$SG_ID" ] || [ "$SG_ID" = "None" ]; then
-                    SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=ip-address,Values=$EC2_HOST" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text || true)"
+                    EC2_IP="$(python3 -c "import os, socket; print(socket.gethostbyname(os.environ['EC2_HOST']))" 2>/dev/null || true)"
+                    if [ -n "$EC2_IP" ]; then
+                      SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=ip-address,Values=$EC2_IP" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text || true)"
+                    fi
                   fi
                   [ "$SG_ID" = "None" ] && SG_ID=""
                 fi
@@ -143,7 +146,7 @@ pipelines:
                     --protocol tcp --port 22 --cidr "${RUNNER_IP}/32" > /dev/null 2>&1 || true
                   AWS_SG_AUTHORIZED=1
                 else
-                  echo "WARNING: Could not determine AWS_SECURITY_GROUP_ID; skipping SG SSH authorization."
+                  echo "WARNING: Could not determine AWS_SECURITY_GROUP_ID in region $AWS_REGION_VAL for $EC2_HOST; set AWS_SECURITY_GROUP_ID in Bitbucket variables or .env.production."
                 fi
               fi
 
