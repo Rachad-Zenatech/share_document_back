@@ -221,7 +221,8 @@ pipelines:
                 fi
                 $COMPOSE version
                 $COMPOSE -f docker-compose.prod.yml config --quiet
-                $COMPOSE -f docker-compose.prod.yml up -d --build --remove-orphans
+                sudo docker build -t sec-filing-backend-api:latest .
+                $COMPOSE -f docker-compose.prod.yml up -d --no-build --remove-orphans
                 $COMPOSE -f docker-compose.prod.yml ps
                 sudo docker image prune -f
                 sudo docker builder prune -f --filter until=24h 2>/dev/null || true
