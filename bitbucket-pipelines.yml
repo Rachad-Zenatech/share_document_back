@@ -129,9 +129,9 @@ pipelines:
                 export AWS_ACCESS_KEY_ID="$AWS_KEY"
                 export AWS_SECRET_ACCESS_KEY="$AWS_SECRET"
                 if [ -z "$SG_ID" ]; then
-                  SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=dns-name,Values=$EC2_HOST" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text 2>/dev/null || true)"
+                  SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=dns-name,Values=$EC2_HOST" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text || true)"
                   if [ -z "$SG_ID" ] || [ "$SG_ID" = "None" ]; then
-                    SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=ip-address,Values=$EC2_HOST" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text 2>/dev/null || true)"
+                    SG_ID="$(aws ec2 describe-instances --region "$AWS_REGION_VAL" --filters "Name=ip-address,Values=$EC2_HOST" --query "Reservations[0].Instances[0].SecurityGroups[0].GroupId" --output text || true)"
                   fi
                   [ "$SG_ID" = "None" ] && SG_ID=""
                 fi
@@ -173,7 +173,10 @@ pipelines:
                   git clone /tmp/repo.bundle .
                 fi
                 rm -f /tmp/repo.bundle
+                # Agent/AI tooling lives in the repo only: never keep it on the server.
+                rm -rf .agents .cursor .claude .cursorrules AGENTS.md CLAUDE.md GEMINI.md .antigravityignore
                 echo \"Deploying commit: \$(git rev-parse --short HEAD)\"
+                sudo mkdir -p data data/upload_files && (sudo chown -R 10001:10001 data 2>/dev/null || sudo chmod -R 777 data)
               "
 
               python3 - <<'PY'
